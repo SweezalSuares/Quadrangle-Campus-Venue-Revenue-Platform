@@ -4,7 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 
-const { connectDB } = require('./config/db');
+const { connectDB, isProductionEnv, redactMongoUri } = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const authRoutes = require('./routes/auth.routes');
@@ -47,11 +47,15 @@ const PORT = process.env.PORT || 5000;
 
 async function start() {
   try {
+    if (isProductionEnv() && !(process.env.JWT_SECRET && process.env.JWT_SECRET.trim())) {
+      throw new Error('JWT_SECRET is required in production.');
+    }
     await connectDB();
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`[server] Quadrangle running on port ${PORT}`);
-});  } catch (err) {
-    console.error('[server] failed to start:', err.message);
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`[server] Quadrangle running on port ${PORT}`);
+    });
+  } catch (err) {
+    console.error('[server] failed to start:', redactMongoUri(err.message));
     process.exit(1);
   }
 }
