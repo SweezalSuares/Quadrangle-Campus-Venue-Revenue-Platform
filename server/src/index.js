@@ -4,7 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 
-const { connectDB, isProductionEnv, redactMongoUri } = require('./config/db');
+const { connectDB, closeDB, getConnectionStatus, isProductionEnv, redactMongoUri } = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const authRoutes = require('./routes/auth.routes');
@@ -30,7 +30,11 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/pricing-rules', pricingRuleRoutes);
 
-app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
+app.get('/api/health', (req, res) => {
+  const db = getConnectionStatus();
+  const ok = db.readyState === 1;
+  res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'degraded', time: new Date().toISOString(), db });
+});
 
 // ---- Static frontend (served from the same server for a one-port setup) ----
 const clientDir = path.join(__dirname, '..', '..', 'client');
@@ -51,9 +55,27 @@ async function start() {
       throw new Error('JWT_SECRET is required in production.');
     }
     await connectDB();
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`[server] Quadrangle running on port ${PORT}`);
+    const server = app.listen(PORT, '0.0.0.0', () => {
+      console.log(`[server] Quadrangle running on port ${PORT} (db mode: ${getConnectionStatus().mode})`);
     });
+
+    let shuttingDown = false;
+    const handleShutdown = (signal) => {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      console.log(`[server] ${signal} received, closing connections...`);
+      server.close(async () => {
+        try {
+          await closeDB();
+        } catch (err) {
+          console.error('[server] shutdown error:', redactMongoUri(err.message));
+        }
+        process.exit(0);
+      });
+      setTimeout(() => process.exit(0), 5000).unref();
+    };
+    process.on('SIGINT', () => handleShutdown('SIGINT'));
+    process.on('SIGTERM', () => handleShutdown('SIGTERM'));
   } catch (err) {
     console.error('[server] failed to start:', redactMongoUri(err.message));
     process.exit(1);

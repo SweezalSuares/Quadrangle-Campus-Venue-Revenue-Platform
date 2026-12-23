@@ -59,10 +59,11 @@ frontend server or CORS setup for local use.
 ## 2. Setup
 
 ### Prerequisites
-- Node.js 18+
-- A MongoDB instance — either:
-  - **Local:** install MongoDB Community Server and run `mongod`, or
-  - **Remote:** use a MongoDB-compatible URI from your provider. One no-Atlas, no-monthly-fee option is to run MongoDB Community on an Oracle Cloud Always Free VM. This is self-managed (not a managed database); free capacity is subject to Oracle's limits and availability, and you must handle backups, patching, authentication, TLS, and network security. See [Oracle Cloud Free Tier](https://www.oracle.com/cloud/free/) and [MongoDB Community installation](https://www.mongodb.com/docs/manual/administration/install-community/).
+- Node.js 20.19+
+- MongoDB is **optional** — Quadrangle uses the same 3-tier connection fallback as QuickCrave:
+  1. **Configured URI:** connects to `MONGO_URI` (or `MONGODB_URI`) if set and reachable.
+  2. **Local MongoDB:** tries `mongodb://127.0.0.1:27017/quadrangle` if running locally.
+  3. **Embedded MongoDB:** automatically starts `mongodb-memory-server` with atomic snapshot persistence (`server/data/quadrangle-store.json`) and seeds default demo accounts when empty.
 
 ### Install & configure
 
@@ -82,35 +83,31 @@ JWT_EXPIRES_IN=7d
 CLIENT_ORIGIN=http://localhost:5000
 ```
 
-The local MongoDB URI is used only outside production when `MONGO_URI` is unset.
-Production startup requires `MONGO_URI`; the app never silently connects to a
-local database there.
+If `MONGO_URI` / `MONGODB_URI` is unset or unreachable, the app falls back to
+local MongoDB (`127.0.0.1:27017/quadrangle`) and then to an embedded
+`mongodb-memory-server` instance synced with `server/data/quadrangle-store.json`.
+If you point to a real MongoDB instance, data is stored directly there without
+writing local snapshot files.
 
 ### Deploy on Render
 
 1. Create a **Web Service** for this repository and set its root directory to
    `server`, build command to `npm install`, and start command to `npm start`.
-2. In the service's **Environment** settings, add `NODE_ENV=production` and set
-   `MONGO_URI` to the connection URI for your hosted MongoDB-compatible server.
-   For a self-managed MongoDB Community VM, the general form is
-   `mongodb://<db-user>:<url-encoded-password>@<public-host>:27017/quadrangle?authSource=admin&tls=true`.
-   Enable TLS and authentication on the database; create a dedicated least-
-   privilege database user. If your MongoDB server does not have TLS configured,
-   do not expose it publicly to make this URI work—configure TLS first.
-3. Restrict inbound database traffic to the Render service's outbound IP ranges
-   for its region (shown in the service's **Connect → Outbound** panel), or use
-   dedicated outbound IPs if your Render plan supports them. Do not leave port
-   `27017` open to all sources.
+2. In the service's **Environment** settings, add `NODE_ENV=production` and a
+   strong random `JWT_SECRET`.
+3. `MONGO_URI` (or `MONGODB_URI`) is **optional**:
+   - If you provide a reachable MongoDB URI, Quadrangle connects to it directly.
+   - If `MONGO_URI` is unset or unreachable, Quadrangle automatically falls back
+     to embedded `mongodb-memory-server` (with snapshot persistence to
+     `server/data/quadrangle-store.json`) and seeds the demo accounts on first
+     boot. Note that Render's default filesystem is ephemeral across redeploys;
+     attach a Render Persistent Disk mounted at `/opt/render/project/src/server/data`
+     (or configure an external `MONGO_URI`) if you need embedded data to persist
+     across redeploys.
 4. Save the environment changes and deploy. Check the Render logs for
-   `[db] connected`; the URI is intentionally not logged. Never put the URI,
-   database password, or other credentials in source control.
-
-Oracle's Always Free compute is a genuinely free hosting route rather than a
-free managed MongoDB service. It can require payment-card verification and
-capacity is not guaranteed in every region. Keep separate backups before any
-database migration or maintenance; this deployment setup does not delete or
-migrate existing data. See [Render environment variables](https://render.com/docs/configure-environment-variables)
-and [Render outbound IP addresses](https://render.com/docs/outbound-ip-addresses).
+   `[db] connected` and `db mode:` on `/api/health`; connection URIs are
+   intentionally redacted and never logged. Never commit `.env`, `data/`, or
+   credentials to source control.
 
 ### Seed demo data
 

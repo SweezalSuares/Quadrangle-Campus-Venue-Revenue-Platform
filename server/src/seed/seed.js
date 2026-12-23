@@ -4,20 +4,12 @@
  * Run with: npm run seed
  */
 require('dotenv').config();
-const { connectDB } = require('../config/db');
-const mongoose = require('mongoose');
+const { DEMO_USERS, connectDB, closeDB, redactMongoUri } = require('../config/db');
 const User = require('../models/User');
 const Venue = require('../models/Venue');
 const Booking = require('../models/Booking');
 const Notification = require('../models/Notification');
 const PricingRule = require('../models/PricingRule');
-
-const DEMO_USERS = [
-  { name: 'System Admin', email: 'admin@christuniversity.in', password: 'admin123', role: 'admin' },
-  { name: 'Rajesh Kumar', email: 'manager@christuniversity.in', password: 'manager123', role: 'manager' },
-  { name: 'Priya S — Tech Club', email: 'club@christuniversity.in', password: 'club123', role: 'club' },
-  { name: 'Bangalore Events Co.', email: 'client@example.com', password: 'client123', role: 'external' },
-];
 
 async function run() {
   await connectDB();
@@ -41,11 +33,12 @@ async function run() {
   }
 
   console.log(`[seed] done — ${users.length} demo accounts available; venues and bookings are empty.`);
-  await mongoose.disconnect();
+  await closeDB();
   process.exit(0);
 }
 
-run().catch((err) => {
-  console.error('[seed] failed:', err);
+run().catch(async (err) => {
+  console.error('[seed] failed:', redactMongoUri(err.message));
+  await closeDB().catch(() => {});
   process.exit(1);
 });
