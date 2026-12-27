@@ -19,10 +19,12 @@ const WRITE_QUERY_OPS = [
 ];
 
 const DEMO_USERS = [
-  { name: 'System Admin', email: 'admin@christuniversity.in', password: 'admin123', role: 'admin' },
-  { name: 'Rajesh Kumar', email: 'manager@christuniversity.in', password: 'manager123', role: 'manager' },
-  { name: 'Priya S — Tech Club', email: 'club@christuniversity.in', password: 'club123', role: 'club' },
-  { name: 'Bangalore Events Co.', email: 'client@example.com', password: 'client123', role: 'external' },
+  { name: 'Campus Admin', email: 'admin@christuniversity.in', password: 'admin123', role: 'admin', emailVerified: true },
+];
+const LEGACY_DEMO_EMAILS = [
+  'manager@christuniversity.in',
+  'club@christuniversity.in',
+  'client@example.com',
 ];
 
 const { EJSON } = mongoose.mongo.BSON;
@@ -204,9 +206,21 @@ async function seedIfEmpty() {
             await User.create(demoUser);
           }
         }
-        console.log('[db] seeded default demo accounts into empty database');
+        console.log('[db] seeded the campus admin into the empty database');
         wroteData = true;
       }
+    }
+
+    const removedLegacyUsers = await User.deleteMany({ email: { $in: LEGACY_DEMO_EMAILS } });
+    if (removedLegacyUsers.deletedCount > 0) {
+      console.log(`[db] removed ${removedLegacyUsers.deletedCount} legacy demo account(s)`);
+      wroteData = true;
+    }
+
+    const adminExists = await User.exists({ email: DEMO_USERS[0].email });
+    if (!adminExists) {
+      await User.create(DEMO_USERS[0]);
+      wroteData = true;
     }
 
     const hasPricingRule = await PricingRule.exists({ key: 'default' });
@@ -332,6 +346,7 @@ async function closeDB() {
 
 module.exports = {
   DEMO_USERS,
+  LEGACY_DEMO_EMAILS,
   connectDB,
   closeDB,
   flushSnapshot,

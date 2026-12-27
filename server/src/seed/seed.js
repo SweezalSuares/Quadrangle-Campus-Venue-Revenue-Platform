@@ -1,6 +1,6 @@
 /**
  * Clears venues, bookings and notifications while preserving users and pricing
- * rules. Missing demo accounts and the default pricing rule are created.
+ * rules. The campus admin and default pricing rule are ensured.
  * Run with: npm run seed
  */
 require('dotenv').config();
@@ -20,7 +20,7 @@ async function run() {
     Notification.deleteMany({}),
   ]);
 
-  console.log('[seed] preserving existing users and creating missing demo accounts...');
+  console.log('[seed] preserving existing users and ensuring the campus admin...');
   const users = [];
   for (const u of DEMO_USERS) {
     const existing = await User.findOne({ email: u.email });
@@ -32,7 +32,7 @@ async function run() {
     await PricingRule.create({ key: 'default' });
   }
 
-  console.log(`[seed] done — ${users.length} demo accounts available; venues and bookings are empty.`);
+  console.log(`[seed] done — ${users.length} campus admin account available; venues and bookings are empty.`);
   await closeDB();
   process.exit(0);
 }

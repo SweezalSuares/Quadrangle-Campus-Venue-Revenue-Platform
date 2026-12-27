@@ -161,28 +161,38 @@
         <div class="field"><label>Email</label><input id="li-email" type="email" placeholder="you@christuniversity.in" autocomplete="username"></div>
         <div class="field"><label>Password</label><input id="li-pass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
         <button type="submit" class="btn block">Log in</button>
-        <p class="auth-hint">
-        <a href="#" data-demo="admin@christuniversity.in:admin123">System Admin — admin123</a><br>
-        <a href="#" data-demo="manager@christuniversity.in:manager123">Facility Manager — manager123</a><br>
-        <a href="#" data-demo="club@christuniversity.in:club123">Student Club — club123</a><br>
-        <a href="#" data-demo="client@example.com:client123">External Client — client123</a></p>
+        <p class="auth-hint">Campus admin account: <a href="#" data-demo="admin@christuniversity.in:admin123">admin@christuniversity.in</a></p>
+        <p class="auth-hint"><a href="#" data-auth-mode="forgot">Forgot your password?</a></p>
       </form>
 
       <form id="register-panel" style="display:none;">
-        <div class="field"><label>Full name</label><input id="rg-name" placeholder="Jordan Fernandes"></div>
-        <div class="field"><label>Email</label><input id="rg-email" type="email" placeholder="you@example.com"></div>
-        <div class="field"><label>Password</label><input id="rg-pass" type="password" placeholder="Create a password (min 6 chars)"></div>
+        <div class="field"><label for="rg-name">Full name</label><input id="rg-name" autocomplete="name" required placeholder="Jordan Fernandes"></div>
+        <div class="field"><label for="rg-email">Email</label><input id="rg-email" type="email" autocomplete="email" required placeholder="you@example.com"></div>
+        <div class="field"><label for="rg-pass">Password</label><input id="rg-pass" type="password" autocomplete="new-password" minlength="8" required placeholder="Create a password (min 8 chars)"></div>
         <div class="field">
           <label>I'm registering as</label>
           <div class="role-grid" id="role-grid">
             <button type="button" class="role-pick active" data-role="external">External Client<br><span class="small-muted">Book venues for outside events</span></button>
             <button type="button" class="role-pick" data-role="club">Student Club Officer<br><span class="small-muted">Reserve for club activities</span></button>
-            <button type="button" class="role-pick" data-role="manager">Facility / Finance<br><span class="small-muted">Manage venues & revenue</span></button>
-            <button type="button" class="role-pick" data-role="admin">Campus Admin<br><span class="small-muted">Full system access</span></button>
           </div>
         </div>
         <button type="submit" class="btn block brass">Create account</button>
-        <p class="auth-hint">Data is stored in your own MongoDB instance via the Quadrangle API — this is a real persisted account.</p>
+        <p class="auth-hint">We’ll email you a verification link before you can log in.</p>
+      </form>
+
+      <form id="forgot-panel" style="display:none;">
+        <h2>Reset your password</h2>
+        <p class="auth-hint">Enter your account email and we’ll send a password reset link.</p>
+        <div class="field"><label for="forgot-email">Email</label><input id="forgot-email" type="email" autocomplete="email" required></div>
+        <button type="submit" class="btn block">Send reset link</button>
+        <p class="auth-hint"><a href="#" data-auth-mode="login">Back to log in</a></p>
+      </form>
+
+      <form id="reset-panel" style="display:none;">
+        <h2>Choose a new password</h2>
+        <div class="field"><label for="reset-password">New password</label><input id="reset-password" type="password" autocomplete="new-password" minlength="8" required></div>
+        <div class="field"><label for="reset-password-confirm">Confirm new password</label><input id="reset-password-confirm" type="password" autocomplete="new-password" minlength="8" required></div>
+        <button type="submit" class="btn block">Update password</button>
       </form>
     </div>
   </div>

@@ -3,25 +3,42 @@ import { saveSession } from '../state.js';
 
 let pickedRole = 'external';
 
-function showError(msg) {
-  document.getElementById('auth-error').innerHTML = msg ? `<div class="error-msg">${msg}</div>` : '';
+function showNotice(msg, success = false) {
+  const notice = document.getElementById('auth-error');
+  notice.textContent = msg;
+  notice.className = msg ? (success ? 'success-msg' : 'error-msg') : '';
 }
 
 export function mountAuth(onSuccess) {
   const tabLogin = document.getElementById('tab-login');
   const tabRegister = document.getElementById('tab-register');
-  const loginPanel = document.getElementById('login-panel');
-  const registerPanel = document.getElementById('register-panel');
+  const panels = {
+    login: document.getElementById('login-panel'),
+    register: document.getElementById('register-panel'),
+    forgot: document.getElementById('forgot-panel'),
+    reset: document.getElementById('reset-panel'),
+  };
+  let resetToken = '';
 
-  function setTab(t) {
-    tabLogin.classList.toggle('active', t === 'login');
-    tabRegister.classList.toggle('active', t === 'register');
-    loginPanel.style.display = t === 'login' ? 'block' : 'none';
-    registerPanel.style.display = t === 'register' ? 'block' : 'none';
-    showError('');
+  function setTab(mode, tokenOrMessage = '', success = false) {
+    if (mode === 'reset') resetToken = tokenOrMessage;
+    Object.entries(panels).forEach(([name, panel]) => {
+      panel.style.display = name === mode ? 'block' : 'none';
+    });
+    tabLogin.classList.toggle('active', mode === 'login');
+    tabRegister.classList.toggle('active', mode === 'register');
+    tabLogin.style.display = ['login', 'register'].includes(mode) ? '' : 'none';
+    tabRegister.style.display = ['login', 'register'].includes(mode) ? '' : 'none';
+    showNotice(mode === 'login' || mode === 'register' ? tokenOrMessage : '', success);
   }
   tabLogin.addEventListener('click', () => setTab('login'));
   tabRegister.addEventListener('click', () => setTab('register'));
+  document.querySelectorAll('[data-auth-mode]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      setTab(link.dataset.authMode);
+    });
+  });
 
   document.querySelectorAll('[data-demo]').forEach((a) => {
     a.addEventListener('click', (e) => {
@@ -39,35 +56,63 @@ export function mountAuth(onSuccess) {
     });
   });
 
-  loginPanel.addEventListener('submit', async (e) => {
+  panels.login.addEventListener('submit', async (e) => {
     e.preventDefault();
-    showError('');
+    showNotice('');
     const email = document.getElementById('li-email').value.trim();
     const pass = document.getElementById('li-pass').value;
-    if (!email || !pass) { showError('Enter your email and password.'); return; }
+    if (!email || !pass) { showNotice('Enter your email and password.'); return; }
     try {
       const { token, user } = await api.auth.login(email, pass);
       saveSession(token, user);
       onSuccess(user);
     } catch (err) {
-      showError(err.message);
+      showNotice(err.message);
     }
   });
 
-  registerPanel.addEventListener('submit', async (e) => {
+  panels.register.addEventListener('submit', async (e) => {
     e.preventDefault();
-    showError('');
+    showNotice('');
     const name = document.getElementById('rg-name').value.trim();
     const email = document.getElementById('rg-email').value.trim();
     const password = document.getElementById('rg-pass').value;
-    if (!name || !email || !password) { showError('Fill in your name, email and a password.'); return; }
-    if (password.length < 6) { showError('Password should be at least 6 characters.'); return; }
+    if (!name || !email || !password) { showNotice('Fill in your name, email and a password.'); return; }
+    if (password.length < 8) { showNotice('Password should be at least 8 characters.'); return; }
     try {
-      const { token, user } = await api.auth.register({ name, email, password, role: pickedRole });
-      saveSession(token, user);
-      onSuccess(user);
+      const { message } = await api.auth.register({ name, email, password, role: pickedRole });
+      setTab('login', message, true);
+      document.getElementById('li-email').value = email;
     } catch (err) {
-      showError(err.message);
+      showNotice(err.message);
+    }
+  });
+
+  panels.forgot.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showNotice('');
+    try {
+      const { message } = await api.auth.forgotPassword(document.getElementById('forgot-email').value.trim());
+      setTab('login', message, true);
+    } catch (err) {
+      showNotice(err.message);
+    }
+  });
+
+  panels.reset.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showNotice('');
+    const password = document.getElementById('reset-password').value;
+    const confirmation = document.getElementById('reset-password-confirm').value;
+    if (password.length < 8) { showNotice('Password should be at least 8 characters.'); return; }
+    if (password !== confirmation) { showNotice('The passwords do not match.'); return; }
+    try {
+      const { message } = await api.auth.resetPassword(resetToken, password);
+      resetToken = '';
+      setTab('login', message, true);
+      window.history.replaceState(null, '', window.location.pathname);
+    } catch (err) {
+      showNotice(err.message);
     }
   });
 

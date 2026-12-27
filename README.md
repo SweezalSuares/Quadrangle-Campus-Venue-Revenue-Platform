@@ -33,7 +33,7 @@ quadrangle/
 │   │   │   └── qrcode.service.js      Builds the UPI-style payment QR code
 │   │   ├── controllers/           One file per resource
 │   │   ├── routes/                One file per resource, mounted under /api/*
-│   │   ├── seed/seed.js           Clears venue/booking data and ensures demo accounts
+│   │   ├── seed/seed.js           Clears venue/booking data and ensures the campus admin
 │   │   └── index.js               App entry point — also serves the frontend statically
 │   ├── test/pricing.test.js   Plain-Node assertion tests for the AI logic (no DB needed)
 │   ├── package.json
@@ -63,7 +63,7 @@ frontend server or CORS setup for local use.
 - MongoDB is **optional** — Quadrangle uses the same 3-tier connection fallback as QuickCrave:
   1. **Configured URI:** connects to `MONGO_URI` (or `MONGODB_URI`) if set and reachable.
   2. **Local MongoDB:** tries `mongodb://127.0.0.1:27017/quadrangle` if running locally.
-  3. **Embedded MongoDB:** automatically starts `mongodb-memory-server` with atomic snapshot persistence (`server/data/quadrangle-store.json`) and seeds default demo accounts when empty.
+  3. **Embedded MongoDB:** automatically starts `mongodb-memory-server` with atomic snapshot persistence (`server/data/quadrangle-store.json`) and seeds the campus admin when empty.
 
 ### Install & configure
 
@@ -81,7 +81,17 @@ MONGO_URI=mongodb://127.0.0.1:27017/quadrangle
 JWT_SECRET=replace_this_with_a_long_random_secret
 JWT_EXPIRES_IN=7d
 CLIENT_ORIGIN=http://localhost:5000
+BREVO_API_KEY=your_brevo_api_key
+BREVO_SENDER_EMAIL=verified-sender@example.com
+BREVO_SENDER_NAME=Quadrangle
 ```
+
+Configure the Brevo API key and a verified sender address to deliver registration
+verification and password reset emails. Registration remains pending until the
+recipient verifies the email address. Verification links expire after 24 hours;
+password reset links expire after one hour. Public registration is limited to
+external clients and student clubs; manager and admin accounts are not
+self-service roles.
 
 If `MONGO_URI` / `MONGODB_URI` is unset or unreachable, the app falls back to
 local MongoDB (`127.0.0.1:27017/quadrangle`) and then to an embedded
@@ -93,14 +103,16 @@ writing local snapshot files.
 
 1. Create a **Web Service** for this repository and set its root directory to
    `server`, build command to `npm install`, and start command to `npm start`.
-2. In the service's **Environment** settings, add `NODE_ENV=production` and a
-   strong random `JWT_SECRET`.
+2. In the service's **Environment** settings, add `NODE_ENV=production`, a
+   strong random `JWT_SECRET`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and
+   `CLIENT_ORIGIN` set to the deployed app's public origin.
 3. `MONGO_URI` (or `MONGODB_URI`) is **optional**:
    - If you provide a reachable MongoDB URI, Quadrangle connects to it directly.
    - If `MONGO_URI` is unset or unreachable, Quadrangle automatically falls back
      to embedded `mongodb-memory-server` (with snapshot persistence to
-     `server/data/quadrangle-store.json`) and seeds the demo accounts on first
-     boot. Note that Render's default filesystem is ephemeral across redeploys;
+     `server/data/quadrangle-store.json`) and seeds the campus admin on first
+     boot. Legacy manager, club, and external demo accounts are removed at
+     startup. Note that Render's default filesystem is ephemeral across redeploys;
      attach a Render Persistent Disk mounted at `/opt/render/project/src/server/data`
      (or configure an external `MONGO_URI`) if you need embedded data to persist
      across redeploys.
@@ -116,17 +128,15 @@ npm run seed
 ```
 
 This clears venues, bookings (all statuses) and notifications while preserving
-users and existing pricing rules. A default pricing-rules document and the four
-demo accounts below are created only when missing. Add your own venues after
-running the seed command. The listed demo passwords apply only to accounts
-newly created by the seed; existing account passwords are unchanged.
+other users and existing pricing rules. Legacy demo manager, club, and external
+accounts are removed. A default pricing-rules document and the campus admin
+below are created only when missing. Add your own venues after running the seed
+command. The listed password applies only if the campus admin account is newly
+created; an existing account's password is unchanged.
 
-| Role              | Email                          | Password   |
-|-------------------|---------------------------------|------------|
-| Campus Admin       | admin@christuniversity.in       | admin123   |
-| Facility Manager   | manager@christuniversity.in     | manager123 |
-| Student Club       | club@christuniversity.in        | club123    |
-| External Client    | client@example.com              | client123  |
+| Role        | Email                    | Password |
+|-------------|--------------------------|----------|
+| Campus Admin | admin@christuniversity.in | admin123 |
 
 ### Run
 
@@ -143,16 +153,18 @@ Open **http://localhost:5000** — that's the whole app, frontend and API togeth
 npm test
 ```
 
-Runs 22 assertions against the pricing/conflict-detection/demand engine in
-`pricing.service.js` — pure functions, no database required.
+Runs assertions against the pricing/conflict-detection/demand engine in
+`pricing.service.js` — pure functions, no database required. Run
+`npm run test:auth` for the database-backed registration verification and
+password reset test; it uses in-memory MongoDB and stubs Brevo delivery.
 
 ---
 
 ## 3. Feature coverage (mapped to the brief)
 
-**1. User & Access Management** — register/login with JWT, 4 roles (external,
-club, manager, admin), role-based dashboards and navigation, profile shown in
-the sidebar.
+**1. User & Access Management** — email-verified registration, login with JWT,
+one-time password reset links, 4 roles (external, club, manager, admin),
+role-based dashboards and navigation, profile shown in the sidebar.
 
 **2. Campus Venue Management** — CRUD for venues (manager/admin), capacity,
 
@@ -193,13 +205,16 @@ booking oversight, and a live-editable pricing-rules panel.
 
 ## 4. API overview
 
-All routes are under `/api` and (except `/auth/register`, `/auth/login`,
+All routes are under `/api` and (except public authentication routes and
 `/health`) require `Authorization: Bearer <token>`.
 
 | Method | Route                              | Access          | Purpose |
 |--------|-------------------------------------|-----------------|---------|
 | POST   | /auth/register                     | public          | Create account |
 | POST   | /auth/login                        | public          | Get a JWT |
+| POST   | /auth/verify-email                 | public          | Verify an email link |
+| POST   | /auth/forgot-password              | public          | Send a password reset link |
+| POST   | /auth/reset-password               | public          | Set a password with a reset token |
 | GET    | /auth/me                           | any             | Current user |
 | GET    | /venues                            | any             | List/search/filter venues |
 
@@ -227,9 +242,9 @@ All routes are under `/api` and (except `/auth/register`, `/auth/login`,
 - Payment is **simulated**: the QR code encodes a UPI-style deep link and
   "mark as paid" is a manual confirmation — there's no real payment gateway
   wired in (Razorpay/Stripe would be the natural next step).
-- No test MongoDB could be provisioned in the environment this was built in, so
-  the AI logic was verified with the included unit tests (`npm test`, DB-free)
-  and the Express app was smoke-tested with the database layer mocked out.
+- The AI logic is covered by `npm test` (DB-free); auth flows are covered by
+  `npm run test:auth` using in-memory MongoDB. Configure Brevo to test actual
+  email delivery.
   Run `npm run seed && npm start` against your own MongoDB for full end-to-end
   verification.
 

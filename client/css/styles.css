@@ -256,6 +256,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .auth-hint{font-size:12px;color:var(--slate);margin-top:14px;line-height:1.6;}
 .auth-hint code{background:var(--brass-soft);padding:1px 5px;border-radius:2px;}
 .error-msg{background:var(--brick-soft);color:var(--brick);padding:8px 10px;border-radius:var(--radius);font-size:12.5px;margin-bottom:14px;}
+.success-msg{background:var(--brass-soft);color:var(--ink);padding:8px 10px;border-radius:var(--radius);font-size:12.5px;margin-bottom:14px;}
 
 /* ---------- App shell ---------- */
 #app-shell{display:none;min-height:100vh;grid-template-columns:230px 1fr;}

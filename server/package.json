@@ -11,7 +11,8 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "seed": "node src/seed/seed.js",
-    "test": "node test/pricing.test.js"
+    "test": "node test/pricing.test.js",
+    "test:auth": "node test/auth.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

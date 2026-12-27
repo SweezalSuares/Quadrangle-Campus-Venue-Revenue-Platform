@@ -228,6 +228,27 @@ window.closeModal = closeModal;
     await showPublicSharedVenue(sharedVenueId);
     return;
   }
+  const query = new URLSearchParams(window.location.search);
+  const verificationToken = query.get('verifyEmail');
+  const resetToken = query.get('resetPassword');
+  if (verificationToken || resetToken) {
+    document.getElementById('landing-screen').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'grid';
+    if (resetToken) {
+      setAuthTab('reset', resetToken);
+      return;
+    }
+    setAuthTab('login');
+    try {
+      const { message } = await api.auth.verifyEmail(verificationToken);
+      setAuthTab('login', message, true);
+    } catch (err) {
+      setAuthTab('login', err.message);
+    } finally {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    return;
+  }
   if (loadSession()) {
     try {
       const { user } = await api.auth.me();
