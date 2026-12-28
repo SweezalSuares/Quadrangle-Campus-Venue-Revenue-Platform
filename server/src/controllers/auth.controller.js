@@ -118,7 +118,10 @@ async function forgotPassword(req, res, next) {
     if (typeof email !== 'string' || !email.trim()) {
       return res.status(400).json({ message: 'Enter the email address for your account.' });
     }
-    const user = await User.findOne({ email: email.trim().toLowerCase(), emailVerified: true });
+    const user = await User.findOne({
+      email: email.trim().toLowerCase(),
+      emailVerified: { $ne: false },
+    });
     if (user) {
       const { token, tokenHash } = createOneTimeToken();
       user.passwordResetTokenHash = tokenHash;

@@ -53,6 +53,16 @@ export function mountAuth(onSuccess) {
     });
   });
 
+  document.querySelectorAll('.password-toggle').forEach((button) => {
+    const passwordInput = document.getElementById(button.getAttribute('aria-controls'));
+    button.addEventListener('click', () => {
+      const showPassword = passwordInput.type === 'password';
+      passwordInput.type = showPassword ? 'text' : 'password';
+      button.setAttribute('aria-pressed', String(showPassword));
+      button.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+    });
+  });
+
   document.querySelectorAll('.role-pick').forEach((btn) => {
     btn.addEventListener('click', () => {
       pickedRole = btn.dataset.role;

@@ -238,6 +238,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   font-size:14px;font-family:inherit;background:var(--panel);color:var(--ink);
 }
 .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--brass);}
+.password-input-wrap{position:relative;}
+.password-input-wrap input{padding-right:44px;}
+.password-toggle{position:absolute;top:50%;right:9px;display:grid;place-items:center;width:30px;height:30px;padding:4px;transform:translateY(-50%);border:0;background:transparent;color:var(--slate);cursor:pointer;}
+.password-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.password-toggle[aria-pressed="true"] .eye-slash{display:none;}
+.password-toggle:focus-visible{outline:2px solid var(--brass);border-radius:4px;}
 .role-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .role-pick{border:1px solid var(--line);padding:10px;font-size:12.5px;text-align:left;background:var(--panel);border-radius:var(--radius);}
 .role-pick.active{border-color:var(--brass);background:var(--brass-soft);}

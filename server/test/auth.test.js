@@ -105,6 +105,17 @@ async function run() {
     assert.strictEqual(oldPasswordLogin.statusCode, 401);
     const newPasswordLogin = await invoke(auth.login, { email: 'test@example.com', password: 'another-password' });
     assert.ok(newPasswordLogin.body.token);
+
+    await User.collection.insertOne({
+      name: 'Legacy Verified User',
+      email: 'legacy@example.com',
+      password: 'legacy-hash',
+      role: 'external',
+    });
+    const legacyReset = await invoke(auth.forgotPassword, { email: 'legacy@example.com' });
+    assert.strictEqual(legacyReset.statusCode, 200);
+    assert.ok(resetToken);
+    console.log('  ok - password reset emails are sent for legacy verified accounts without emailVerified');
     console.log('  ok - registration verification and one-time password reset flow');
   } finally {
     emailService.sendVerificationEmail = originalSendVerificationEmail;

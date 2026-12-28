@@ -159,7 +159,7 @@
 
       <form id="login-panel" autocomplete="on">
         <div class="field"><label>Email</label><input id="li-email" type="email" placeholder="you@christuniversity.in" autocomplete="username"></div>
-        <div class="field"><label>Password</label><input id="li-pass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
+        <div class="field"><label for="li-pass">Password</label><div class="password-input-wrap"><input id="li-pass" type="password" placeholder="••••••••" autocomplete="current-password"><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="li-pass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="M3 3l18 18"></path></svg></button></div></div>
         <button type="submit" class="btn block">Log in</button>
         <p class="auth-hint"><a href="#" data-auth-mode="resend">Resend verification email</a></p>
         <p class="auth-hint"><a href="#" data-auth-mode="forgot">Forgot your password?</a></p>
@@ -168,7 +168,7 @@
       <form id="register-panel" style="display:none;">
         <div class="field"><label for="rg-name">Full name</label><input id="rg-name" autocomplete="name" required placeholder="Jordan Fernandes"></div>
         <div class="field"><label for="rg-email">Email</label><input id="rg-email" type="email" autocomplete="email" required placeholder="you@example.com"></div>
-        <div class="field"><label for="rg-pass">Password</label><input id="rg-pass" type="password" autocomplete="new-password" minlength="8" required placeholder="Create a password (min 8 chars)"></div>
+        <div class="field"><label for="rg-pass">Password</label><div class="password-input-wrap"><input id="rg-pass" type="password" autocomplete="new-password" minlength="8" required placeholder="Create a password (min 8 chars)"><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="rg-pass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="M3 3l18 18"></path></svg></button></div></div>
         <div class="field">
           <label>I'm registering as</label>
           <div class="role-grid" id="role-grid">
@@ -198,8 +198,8 @@
 
       <form id="reset-panel" style="display:none;">
         <h2>Choose a new password</h2>
-        <div class="field"><label for="reset-password">New password</label><input id="reset-password" type="password" autocomplete="new-password" minlength="8" required></div>
-        <div class="field"><label for="reset-password-confirm">Confirm new password</label><input id="reset-password-confirm" type="password" autocomplete="new-password" minlength="8" required></div>
+        <div class="field"><label for="reset-password">New password</label><div class="password-input-wrap"><input id="reset-password" type="password" autocomplete="new-password" minlength="8" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="reset-password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="M3 3l18 18"></path></svg></button></div></div>
+        <div class="field"><label for="reset-password-confirm">Confirm new password</label><div class="password-input-wrap"><input id="reset-password-confirm" type="password" autocomplete="new-password" minlength="8" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="reset-password-confirm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="M3 3l18 18"></path></svg></button></div></div>
         <button type="submit" class="btn block">Update password</button>
       </form>
     </div>
