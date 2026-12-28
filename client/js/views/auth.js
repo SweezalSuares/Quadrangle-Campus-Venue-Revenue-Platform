@@ -3,10 +3,10 @@ import { saveSession } from '../state.js';
 
 let pickedRole = 'external';
 
-function showNotice(msg, success = false) {
+function showNotice(msg, type = 'error') {
   const notice = document.getElementById('auth-error');
   notice.textContent = msg;
-  notice.className = msg ? (success ? 'success-msg' : 'error-msg') : '';
+  notice.className = msg ? `${type}-msg` : '';
 }
 
 export function mountAuth(onSuccess) {
@@ -20,7 +20,7 @@ export function mountAuth(onSuccess) {
   };
   let resetToken = '';
 
-  function setTab(mode, tokenOrMessage = '', success = false) {
+  function setTab(mode, tokenOrMessage = '', noticeType = 'error') {
     if (mode === 'reset') resetToken = tokenOrMessage;
     Object.entries(panels).forEach(([name, panel]) => {
       panel.style.display = name === mode ? 'block' : 'none';
@@ -29,7 +29,7 @@ export function mountAuth(onSuccess) {
     tabRegister.classList.toggle('active', mode === 'register');
     tabLogin.style.display = ['login', 'register'].includes(mode) ? '' : 'none';
     tabRegister.style.display = ['login', 'register'].includes(mode) ? '' : 'none';
-    showNotice(mode === 'login' || mode === 'register' ? tokenOrMessage : '', success);
+    showNotice(mode === 'login' || mode === 'register' ? tokenOrMessage : '', noticeType);
   }
   tabLogin.addEventListener('click', () => setTab('login'));
   tabRegister.addEventListener('click', () => setTab('register'));
@@ -81,7 +81,7 @@ export function mountAuth(onSuccess) {
     if (password.length < 8) { showNotice('Password should be at least 8 characters.'); return; }
     try {
       const { message } = await api.auth.register({ name, email, password, role: pickedRole });
-      setTab('login', message, true);
+      setTab('login', message, 'success');
       document.getElementById('li-email').value = email;
     } catch (err) {
       showNotice(err.message);
@@ -93,7 +93,7 @@ export function mountAuth(onSuccess) {
     showNotice('');
     try {
       const { message } = await api.auth.forgotPassword(document.getElementById('forgot-email').value.trim());
-      setTab('login', message, true);
+      setTab('login', message, 'success');
     } catch (err) {
       showNotice(err.message);
     }
@@ -109,7 +109,7 @@ export function mountAuth(onSuccess) {
     try {
       const { message } = await api.auth.resetPassword(resetToken, password);
       resetToken = '';
-      setTab('login', message, true);
+      setTab('login', message, 'success');
       window.history.replaceState(null, '', window.location.pathname);
     } catch (err) {
       showNotice(err.message);

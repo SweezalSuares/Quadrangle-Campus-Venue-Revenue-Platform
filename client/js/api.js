@@ -5,7 +5,7 @@ function getToken() {
   return localStorage.getItem('quadrangle_token');
 }
 
-async function request(path, { method = 'GET', body, auth = true } = {}) {
+async function request(path, { method = 'GET', body, auth = true, timeoutMs } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (auth) {
     const token = getToken();
@@ -15,6 +15,7 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
   });
   let data = null;
   try { data = await res.json(); } catch (_) { /* no body */ }
@@ -30,7 +31,12 @@ export const api = {
   auth: {
     login: (email, password) => request('/auth/login', { method: 'POST', body: { email, password }, auth: false }),
     register: (payload) => request('/auth/register', { method: 'POST', body: payload, auth: false }),
-    verifyEmail: (token) => request('/auth/verify-email', { method: 'POST', body: { token }, auth: false }),
+    verifyEmail: (token) => request('/auth/verify-email', {
+      method: 'POST',
+      body: { token },
+      auth: false,
+      timeoutMs: 15000,
+    }),
     forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
     resetPassword: (token, password) => request('/auth/reset-password', { method: 'POST', body: { token, password }, auth: false }),
     me: () => request('/auth/me'),

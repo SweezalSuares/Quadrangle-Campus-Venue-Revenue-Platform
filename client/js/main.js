@@ -238,10 +238,10 @@ window.closeModal = closeModal;
       setAuthTab('reset', resetToken);
       return;
     }
-    setAuthTab('login');
+    setAuthTab('login', 'Verifying your email address…', 'info');
     try {
       const { message } = await api.auth.verifyEmail(verificationToken);
-      setAuthTab('login', message, true);
+      setAuthTab('login', message, 'success');
     } catch (err) {
       setAuthTab('login', err.message);
     } finally {
