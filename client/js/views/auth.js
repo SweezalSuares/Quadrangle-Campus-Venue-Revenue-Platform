@@ -16,6 +16,7 @@ export function mountAuth(onSuccess) {
     login: document.getElementById('login-panel'),
     register: document.getElementById('register-panel'),
     forgot: document.getElementById('forgot-panel'),
+    resend: document.getElementById('resend-panel'),
     reset: document.getElementById('reset-panel'),
   };
   let resetToken = '';
@@ -37,6 +38,9 @@ export function mountAuth(onSuccess) {
     link.addEventListener('click', (event) => {
       event.preventDefault();
       setTab(link.dataset.authMode);
+      if (link.dataset.authMode === 'resend') {
+        document.getElementById('resend-email').value = document.getElementById('li-email').value.trim();
+      }
     });
   });
 
@@ -93,6 +97,17 @@ export function mountAuth(onSuccess) {
     showNotice('');
     try {
       const { message } = await api.auth.forgotPassword(document.getElementById('forgot-email').value.trim());
+      setTab('login', message, 'success');
+    } catch (err) {
+      showNotice(err.message);
+    }
+  });
+
+  panels.resend.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showNotice('');
+    try {
+      const { message } = await api.auth.resendVerification(document.getElementById('resend-email').value.trim());
       setTab('login', message, 'success');
     } catch (err) {
       showNotice(err.message);

@@ -21,6 +21,35 @@ async function invoke(handler, body) {
 }
 
 async function run() {
+  const originalFetch = global.fetch;
+  const envKeys = ['CLIENT_ORIGIN', 'RENDER_EXTERNAL_URL', 'BREVO_API_KEY', 'BREVO_SENDER_EMAIL'];
+  const originalEnv = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
+  let sentEmail;
+  try {
+    process.env.CLIENT_ORIGIN = 'http://localhost:5000';
+    process.env.RENDER_EXTERNAL_URL = 'https://quadrangle-campus-venue-revenue-platform.onrender.com';
+    process.env.BREVO_API_KEY = 'test-key';
+    process.env.BREVO_SENDER_EMAIL = 'test@example.com';
+    global.fetch = async (_url, options) => {
+      sentEmail = JSON.parse(options.body);
+      return { ok: true, status: 201 };
+    };
+    await emailService.sendVerificationEmail(
+      { name: 'Test User', email: 'test@example.com' },
+      'test-verification-token'
+    );
+    assert.ok(sentEmail.htmlContent.includes(
+      'https://quadrangle-campus-venue-revenue-platform.onrender.com/?verifyEmail=test-verification-token'
+    ));
+    console.log('  ok - Render verification links use the public service URL instead of localhost');
+  } finally {
+    global.fetch = originalFetch;
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+
   const mongoServer = await MongoMemoryServer.create();
   const originalSendVerificationEmail = emailService.sendVerificationEmail;
   const originalSendPasswordResetEmail = emailService.sendPasswordResetEmail;
@@ -49,6 +78,13 @@ async function run() {
 
     const blockedLogin = await invoke(auth.login, { email: 'test@example.com', password: 'strong-password' });
     assert.strictEqual(blockedLogin.statusCode, 403);
+
+    const firstVerificationToken = verificationToken;
+    const resent = await invoke(auth.resendVerification, { email: 'test@example.com' });
+    assert.strictEqual(resent.statusCode, 200);
+    assert.notStrictEqual(verificationToken, firstVerificationToken);
+    const expiredLink = await invoke(auth.verifyEmail, { token: firstVerificationToken });
+    assert.strictEqual(expiredLink.statusCode, 400);
 
     const verified = await invoke(auth.verifyEmail, { token: verificationToken });
     assert.strictEqual(verified.statusCode, 200);

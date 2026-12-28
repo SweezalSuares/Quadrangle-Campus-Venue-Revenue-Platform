@@ -162,6 +162,7 @@
         <div class="field"><label>Password</label><input id="li-pass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
         <button type="submit" class="btn block">Log in</button>
         <p class="auth-hint">Campus admin account: <a href="#" data-demo="admin@christuniversity.in:admin123">admin@christuniversity.in</a></p>
+        <p class="auth-hint"><a href="#" data-auth-mode="resend">Resend verification email</a></p>
         <p class="auth-hint"><a href="#" data-auth-mode="forgot">Forgot your password?</a></p>
       </form>
 
@@ -185,6 +186,14 @@
         <p class="auth-hint">Enter your account email and we’ll send a password reset link.</p>
         <div class="field"><label for="forgot-email">Email</label><input id="forgot-email" type="email" autocomplete="email" required></div>
         <button type="submit" class="btn block">Send reset link</button>
+        <p class="auth-hint"><a href="#" data-auth-mode="login">Back to log in</a></p>
+      </form>
+
+      <form id="resend-panel" style="display:none;">
+        <h2>Resend verification email</h2>
+        <p class="auth-hint">Enter the email address you registered with and we’ll send a new verification link.</p>
+        <div class="field"><label for="resend-email">Email</label><input id="resend-email" type="email" autocomplete="email" required></div>
+        <button type="submit" class="btn block">Send verification link</button>
         <p class="auth-hint"><a href="#" data-auth-mode="login">Back to log in</a></p>
       </form>
 

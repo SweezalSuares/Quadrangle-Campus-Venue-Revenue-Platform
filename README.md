@@ -104,8 +104,9 @@ writing local snapshot files.
 1. Create a **Web Service** for this repository and set its root directory to
    `server`, build command to `npm install`, and start command to `npm start`.
 2. In the service's **Environment** settings, add `NODE_ENV=production`, a
-   strong random `JWT_SECRET`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and
-   `CLIENT_ORIGIN` set to the deployed app's public origin.
+   strong random `JWT_SECRET`, `BREVO_API_KEY`, and `BREVO_SENDER_EMAIL`.
+   Render's public service URL is used automatically for email links; set
+   `CLIENT_ORIGIN` only when using a custom domain.
 3. `MONGO_URI` (or `MONGODB_URI`) is **optional**:
    - If you provide a reachable MongoDB URI, Quadrangle connects to it directly.
    - If `MONGO_URI` is unset or unreachable, Quadrangle automatically falls back
@@ -213,6 +214,7 @@ All routes are under `/api` and (except public authentication routes and
 | POST   | /auth/register                     | public          | Create account |
 | POST   | /auth/login                        | public          | Get a JWT |
 | POST   | /auth/verify-email                 | public          | Verify an email link |
+| POST   | /auth/resend-verification          | public          | Send a fresh verification link |
 | POST   | /auth/forgot-password              | public          | Send a password reset link |
 | POST   | /auth/reset-password               | public          | Set a password with a reset token |
 | GET    | /auth/me                           | any             | Current user |

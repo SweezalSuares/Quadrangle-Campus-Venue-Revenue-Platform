@@ -90,6 +90,28 @@ async function verifyEmail(req, res, next) {
   }
 }
 
+async function resendVerification(req, res, next) {
+  try {
+    const { email } = req.body;
+    if (typeof email !== 'string' || !email.trim()) {
+      return res.status(400).json({ message: 'Enter the email address for your account.' });
+    }
+
+    const user = await User.findOne({ email: email.trim().toLowerCase(), emailVerified: false });
+    if (user) {
+      const { token, tokenHash } = createOneTimeToken();
+      user.emailVerificationTokenHash = tokenHash;
+      user.emailVerificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      await user.save();
+      await sendVerificationEmail(user, token);
+    }
+
+    res.json({ message: 'If an unverified account exists for that email, a new verification link has been sent.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function forgotPassword(req, res, next) {
   try {
     const { email } = req.body;
@@ -145,4 +167,4 @@ async function me(req, res) {
   res.json({ user: req.user.toSafeObject() });
 }
 
-module.exports = { register, login, verifyEmail, forgotPassword, resetPassword, me };
+module.exports = { register, login, verifyEmail, resendVerification, forgotPassword, resetPassword, me };

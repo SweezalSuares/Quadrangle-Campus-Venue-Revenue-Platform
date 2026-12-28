@@ -1,5 +1,20 @@
 const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
 
+function getClientOrigin() {
+  const configuredOrigin = process.env.CLIENT_ORIGIN && process.env.CLIENT_ORIGIN.trim();
+  const renderOrigin = process.env.RENDER_EXTERNAL_URL && process.env.RENDER_EXTERNAL_URL.trim();
+
+  if (configuredOrigin) {
+    const configuredUrl = new URL(configuredOrigin);
+    const configuredHost = configuredUrl.hostname.toLowerCase();
+    const isLocalOrigin = ['localhost', '127.0.0.1', '::1'].includes(configuredHost);
+    if (renderOrigin && isLocalOrigin) return new URL(renderOrigin).origin;
+    return configuredUrl.origin;
+  }
+
+  return renderOrigin ? new URL(renderOrigin).origin : 'http://localhost:5000';
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
@@ -52,7 +67,7 @@ async function sendEmail({ to, subject, htmlContent }) {
 }
 
 async function sendVerificationEmail(user, token) {
-  const link = new URL('/', process.env.CLIENT_ORIGIN || 'http://localhost:5000');
+  const link = new URL('/', getClientOrigin());
   link.searchParams.set('verifyEmail', token);
   const name = escapeHtml(user.name);
   const url = escapeHtml(link.toString());
@@ -64,7 +79,7 @@ async function sendVerificationEmail(user, token) {
 }
 
 async function sendPasswordResetEmail(user, token) {
-  const link = new URL('/', process.env.CLIENT_ORIGIN || 'http://localhost:5000');
+  const link = new URL('/', getClientOrigin());
   link.searchParams.set('resetPassword', token);
   const name = escapeHtml(user.name);
   const url = escapeHtml(link.toString());

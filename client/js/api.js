@@ -37,6 +37,11 @@ export const api = {
       auth: false,
       timeoutMs: 15000,
     }),
+    resendVerification: (email) => request('/auth/resend-verification', {
+      method: 'POST',
+      body: { email },
+      auth: false,
+    }),
     forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
     resetPassword: (token, password) => request('/auth/reset-password', { method: 'POST', body: { token, password }, auth: false }),
     me: () => request('/auth/me'),
